@@ -54,23 +54,23 @@ describe("DeepSeek Harness bundle packaging", () => {
     expect(manifest.files).toContain("assets/readme/hero.svg");
     expect(manifest.files).toContain("LICENSE");
     expect(manifest.files).toContain("docs/*.md");
-    expect(manifest.scripts?.prepare).toBe("npm run build");
+    expect(manifest.scripts?.prepare).toBe("node scripts/prepare.mjs");
     expect(manifest.scripts?.["release:check"]).toBe(
       "node scripts/check-release.mjs",
     );
     expect(manifest.engines?.node).toBe(">=22.19.0");
     expect(manifest.repository).toEqual({
       type: "git",
-      url: "git+https://github.com/oil-oil/dsh-oil-creator.git",
+      url: "git+https://github.com/ffan008/dsh-allwise-creator.git",
     });
     expect(manifest.bugs?.url).toBe(
-      "https://github.com/oil-oil/dsh-oil-creator/issues",
+      "https://github.com/ffan008/dsh-allwise-creator/issues",
     );
     expect(manifest.homepage).toBe(
-      "https://github.com/oil-oil/dsh-oil-creator#readme",
+      "https://github.com/ffan008/dsh-allwise-creator#readme",
     );
     expect(manifest.dsh?.client?.inject).toEqual(expect.arrayContaining([
-      "dsh-desktop-workbenches", "@deepseek-ai/dsh-client-ui-workspace",
+      "@deepseek-ai/dsh-client-ui-slots", "@deepseek-ai/dsh-client-ui-workspace",
       "@deepseek-ai/dsh-api-settings-controller",
     ]));
     expect(manifest.dsh?.client?.inject).not.toContain("@deepseek-ai/dsh-client-ui-sidebar");

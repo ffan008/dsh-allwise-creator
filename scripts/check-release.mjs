@@ -24,6 +24,7 @@ const REQUIRED_FILES = [
   "src/visualReview.ts",
   "src/client/CreatorWorkbench.tsx",
   "src/client/workbench.ts",
+  "src/client/compat.ts",
   "tests/creatorSkill.test.ts",
   "tests/capabilities.test.ts",
   "tests/guide.test.ts",

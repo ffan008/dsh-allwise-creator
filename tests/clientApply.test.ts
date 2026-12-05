@@ -13,11 +13,17 @@ function mountClient(pickDirectory = vi.fn(async (): Promise<string | null> => n
   const disposers: Array<() => unknown> = [];
   const release = vi.fn();
   const register = vi.fn((_descriptor: unknown, component: typeof panel) => { panel = component; return release; });
+  const slotRegister = vi.fn((_descriptor: unknown, component: typeof panel) => { panel = component; return release; });
+  const slots = {
+    inject: (_name: string, setup: () => () => void) => setup(),
+    register: slotRegister,
+  };
   const setLibraryRoot = vi.fn(async () => ({ ok: true, value: {} }));
   const createContent = vi.fn(async () => ({ ok: true, value: { id: "new", folderPath: "/chosen/new" } }));
   const remote = { setLibraryRoot, createContent, getRevision: async () => ({ ok: true, value: { revision: 0 } }) };
   const services: Record<string, unknown> = {
     desktopWorkbenches: { register, isActive: () => true, currentSession: () => undefined },
+    slots,
     uiWorkspace: { pickDirectory },
     "remote.oilCreator": remote,
   };
@@ -54,9 +60,9 @@ function mountClient(pickDirectory = vi.fn(async (): Promise<string | null> => n
 describe("Desktop workbench client", () => {
   it("registers only its business panel and releases it on unload", async () => {
     const mounted = mountClient();
-    expect(mounted.client.inject).toContain("desktopWorkbenches");
+    expect(mounted.client.inject).not.toContain("desktopWorkbenches");
     expect(mounted.register).toHaveBeenCalledOnce();
-    expect(mounted.register.mock.calls[0]?.[0]).toMatchObject({ repository: "https://github.com/oil-oil/dsh-oil-creator" });
+    expect(mounted.register.mock.calls[0]?.[0]).toMatchObject({ repository: "https://github.com/ffan008/dsh-allwise-creator" });
     expect(mounted.register.mock.calls[0]?.[0]).not.toHaveProperty("id");
     expect(mounted.panel().props.face).toBeDefined();
     await mounted.dispose();

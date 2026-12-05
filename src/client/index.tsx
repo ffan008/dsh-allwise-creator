@@ -1,4 +1,5 @@
 import type { Context as ClientContext } from "@deepseek-ai/cordis";
+import { createElement } from "react";
 import type {} from "@deepseek-ai/dsh-client-ui-workspace/client";
 import type {} from "@deepseek-ai/dsh-client-locale/client";
 import type {} from "@deepseek-ai/dsh-api-remotes/client";
@@ -34,10 +35,20 @@ import { credentialsOf } from "./credentialsApi.ts";
 import type { CreatorViewFace } from "./face.ts";
 import { en, NS, type CreatorKey, zh } from "./locales.ts";
 import { CreatorWorkbench } from "./CreatorWorkbench.tsx";
-import { captureWorkbenchNavigation, desktopWorkbenchesOf, pickCreatorDirectory } from "./workbench.ts";
+import { captureWorkbenchNavigation, pickCreatorDirectory, type CreatorWorkbenchService } from "./workbench.ts";
+import { registerWorkbenchCompat } from "./compat.ts";
 declare module "@deepseek-ai/dsh-client-ui-slots" {
   interface LocaleNamespaceMap {
     "dsh.oil.creator": CreatorKey;
+  }
+}
+// Slots service is injected by DSH NEXT clients;声明最小结构供类型检查使用。
+declare module "@deepseek-ai/cordis" {
+  interface Context {
+    slots?: {
+      inject: (name: string, setup: () => () => void) => () => void;
+      register: (descriptor: { name: string; id?: string; key?: string; label?: string | (() => string); order?: number }, component: unknown) => () => void;
+    };
   }
 }
 
@@ -87,7 +98,23 @@ function unwrap<T>(answer: RemoteAnswer<T>, fallback: string): T {
   return answer.value;
 }
 
-export const inject = ["locale", "remote", "uiWorkspace", "desktopWorkbenches"];
+export const inject = ["locale", "remote", "uiWorkspace"];
+
+/** Sidebar glyph shown in DSH NEXT's left navigation. */
+function CreatorGlyph({ size = 20 }: { size?: number }) {
+  return createElement("svg", {
+    width: size, height: size, viewBox: "0 0 24 24", fill: "none",
+    stroke: "currentColor", strokeWidth: 1.65, strokeLinecap: "round", strokeLinejoin: "round",
+    "aria-hidden": true,
+  },
+    createElement("rect", { x: 3.5, y: 4.5, width: 17, height: 15, rx: 2.5 }),
+    createElement("path", { d: "M3.5 9h17M9 9v10.5m3.75-7h4.5m-4.5 3.5h3" }),
+  );
+}
+
+function nativeWorkbenchOf(ctx: { get: (name: string) => unknown }): CreatorWorkbenchService | undefined {
+  return ctx.get("desktopWorkbenches") as CreatorWorkbenchService | undefined;
+}
 
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), "dsh-oil-creator: dictionaries");
@@ -100,9 +127,19 @@ export function apply(ctx: ClientContext): void {
   const remoteOf = (): OilCreatorRemote | undefined =>
     ctx.get("remote.oilCreator") as OilCreatorRemote | undefined;
 
+  // Workbench service holder: native on Desktop 0.11, compat fallback on NEXT.
+  let workbenchService: CreatorWorkbenchService = nativeWorkbenchOf(ctx) ?? {
+    register: () => () => undefined,
+    subscribe: () => () => undefined,
+    currentSession: () => undefined,
+    ownsSession: () => false,
+    isActive: () => false,
+    ensureSession: async () => { throw new Error("工作台尚未就绪"); },
+  };
+
   const face = (): CreatorViewFace => ({
     ready: () => remoteOf() !== undefined,
-    captureNavigation: () => captureWorkbenchNavigation(desktopWorkbenchesOf(ctx)),
+    captureNavigation: () => captureWorkbenchNavigation(workbenchService),
     listContents: async (query, filter) => {
       const remote = remoteOf();
       if (remote === undefined) throw new Error("remote unavailable");
@@ -193,7 +230,7 @@ export function apply(ctx: ClientContext): void {
     createContent: async (title) => {
       const remote = remoteOf();
       if (remote === undefined) throw new Error("remote unavailable");
-      const service = desktopWorkbenchesOf(ctx);
+      const service = workbenchService;
       const originalSession = service.currentSession();
       const path = await pickCreatorDirectory(ctx);
       if (path === null || !service.isActive() || service.currentSession() !== originalSession) throw new Error("已取消选择资料目录。");
@@ -289,7 +326,7 @@ export function apply(ctx: ClientContext): void {
         return listed.items.map((item) => ({ id: item.id, title: item.title }));
       },
       (target) => {
-        const service = desktopWorkbenchesOf(ctx);
+        const service = workbenchService;
         const session = service.currentSession();
         const targetId = (target as { sessionId?: string } | undefined)?.sessionId;
         return service.isActive() && session !== undefined && service.ownsSession(session)
@@ -298,18 +335,21 @@ export function apply(ctx: ClientContext): void {
     );
   }, "dsh-oil-creator: content triggers"));
 
-  const workbenches = desktopWorkbenchesOf(ctx);
   const credentialClient = credentialsOf(ctx);
   function BusinessPanel() {
-    return <CreatorWorkbench face={contentFace} service={workbenches} credentials={credentialClient} t={ctx.locale.bind(NS)} />;
+    return <CreatorWorkbench face={contentFace} service={workbenchService} credentials={credentialClient} t={ctx.locale.bind(NS)} />;
   }
-  ctx.effect(() => workbenches.register({
-    title: "内容工作台",
-    repository: "https://github.com/oil-oil/dsh-oil-creator",
-    description: "管理本地片库、脚本、字幕、封面与发布状态",
-    panelTitle: "内容工作台",
-    layout: { businessSide: "right", businessWidth: 0.7 },
-  }, BusinessPanel), "dsh-oil-creator: workbench");
+  ctx.effect(() => {
+    const compat = registerWorkbenchCompat(ctx, {
+      label: "内容工作台",
+      icon: CreatorGlyph,
+      panel: BusinessPanel,
+      repository: "https://github.com/ffan008/dsh-allwise-creator",
+      description: "管理本地片库、脚本、字幕、封面与发布状态",
+    });
+    workbenchService = compat.service;
+    return compat.dispose;
+  }, "dsh-oil-creator: workbench");
 
   ctx.effect(async () => {
     const disposeRemote = await ctx.remote.$mount(TYPERT_REMOTE);
