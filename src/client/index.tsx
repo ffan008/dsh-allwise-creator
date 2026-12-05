@@ -98,7 +98,7 @@ function unwrap<T>(answer: RemoteAnswer<T>, fallback: string): T {
   return answer.value;
 }
 
-export const inject = ["locale", "remote", "uiWorkspace"];
+export const inject = ["locale", "remote", "uiWorkspace", "slots"];
 
 /** Sidebar glyph shown in DSH NEXT's left navigation. */
 function CreatorGlyph({ size = 20 }: { size?: number }) {
