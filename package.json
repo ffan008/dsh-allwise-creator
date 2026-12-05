@@ -5,12 +5,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/oil-oil/dsh-oil-creator.git"
+    "url": "git+https://github.com/ffan008/dsh-allwise-creator.git"
   },
   "bugs": {
-    "url": "https://github.com/oil-oil/dsh-oil-creator/issues"
+    "url": "https://github.com/ffan008/dsh-allwise-creator/issues"
   },
-  "homepage": "https://github.com/oil-oil/dsh-oil-creator#readme",
+  "homepage": "https://github.com/ffan008/dsh-allwise-creator#readme",
   "keywords": [
     "deepseek-harness",
     "creator",
@@ -66,7 +66,7 @@
   },
   "scripts": {
     "build": "tsdown && node scripts/copy-inplace.mjs scripts/collect-publish.mjs lib/collect-publish.mjs",
-    "prepare": "npm run build",
+    "prepare": "node scripts/prepare.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "release:check": "node scripts/check-release.mjs",

@@ -47,8 +47,8 @@ const RUNTIME_FILES = [
   "lib/collect-publish.mjs",
 ];
 
-const GITHUB_REPOSITORY = "https://github.com/oil-oil/dsh-oil-creator";
-const GITHUB_REPOSITORY_GIT = "git+https://github.com/oil-oil/dsh-oil-creator.git";
+const GITHUB_REPOSITORY = "https://github.com/ffan008/dsh-allwise-creator";
+const GITHUB_REPOSITORY_GIT = "git+https://github.com/ffan008/dsh-allwise-creator.git";
 
 function git(root, args) {
   return execFileSync("git", args, {
@@ -126,8 +126,8 @@ function checkRelease(root) {
   if (scripts.build !== "tsdown && node scripts/copy-inplace.mjs scripts/collect-publish.mjs lib/collect-publish.mjs") {
     addFailure("build 脚本不是仓库内可复现的 tsdown + lib 拷贝流程");
   }
-  if (scripts.prepare !== "npm run build") {
-    addFailure("prepare 必须固定为 npm run build");
+  if (scripts.prepare !== "node scripts/prepare.mjs") {
+    addFailure("prepare 必须固定为 node scripts/prepare.mjs（无 pnpm 时零构建）");
   }
   if (typeof scripts.test !== "string" || scripts.test.length === 0) {
     addFailure("缺少 test 脚本");
